@@ -121,9 +121,66 @@
         '<div class="vmeta"><h4>' + esc(v.title) + '</h4><p>' + esc(v.caption) + '</p>' +
         '<span class="vstat" data-stat="' + v.id + '">时长 ' + esc(v.duration) + ' · 未观看</span>' +
         '<span class="vtip">如长时间无画面请刷新页面</span>' +
+        '<span class="vchan" data-chan="' + v.id + '"></span>' +
         '<button class="vbypass" data-bypass="' + v.id + '">网络原因无法播放？点这里标记已学习</button>' +
         '</div></div>';
     }).join('');
+
+    /* ★★★L-OSF-07（★2026-12-08 实测★★）：★多通道自动降级★★
+       ★★为什么必须有：★★
+         ★★① raw.githubusercontent 实测【从 3800 KB/s 掉到 131 KB/s】·★且会随机 ConnectionReset★★
+         ★★② github.io Pages 同源实测【963 KB/s】·★稳定·★快 7.3 倍★★
+         ★★③ jsDelivr 实测【69 KB/s】·★更慢·★不可作主源★★
+         ★★⇒ 单一 CDN 会因运营商/时段限速而【时快时慢】⇒ 必须有多源自动降级★★
+       ★★实现：★先试主源·★超时或出错自动换下一个·★并把实际生效的通道显示出来★★ */
+    DATA.videos.forEach(function (v) {
+      var card = $('[data-vid="' + v.id + '"]');
+      if (!card) return;
+      var vid = card.querySelector('video');
+      var tag = $('[data-chan="' + v.id + '"]');
+      var candidates = [v.file].concat(v.fallbacks || []);
+      var idx = 0;
+      var tried = false;
+
+      function showChan(txt) { if (tag) tag.textContent = txt; }
+
+      /* ★起播超时检测：★8 秒还没出画面 ⇒ 换源★★ */
+      var slowTimer = setTimeout(function () {
+        if (!tried && vid && vid.readyState < 2) {
+          tried = true;
+          showChan('当前通道较慢，正在自动切换…');
+          next();
+        }
+      }, 8000);
+
+      function next() {
+        clearTimeout(slowTimer);
+        if (idx >= candidates.length) {
+          showChan('全部通道均慢，可用下方按钮标记已学习');
+          return;
+        }
+        var url = candidates[idx++];
+        if (!vid) return;
+        vid.innerHTML = '<source src="' + url + '" type="video/mp4">';
+        vid.load();
+        showChan('正在加载（第 ' + idx + ' 个通道）…');
+        slowTimer = setTimeout(function () {
+          if (vid && vid.readyState < 2) next();
+        }, 8000);
+      }
+
+      if (vid) {
+        vid.addEventListener('loadedmetadata', function () {
+          clearTimeout(slowTimer);
+          if (!tried) showChan('已就绪');
+        });
+        vid.addEventListener('error', function () {
+          clearTimeout(slowTimer);
+          if (idx < candidates.length) { tried = true; next(); }
+          else showChan('视频加载失败，可用下方按钮标记已学习');
+        });
+      }
+    });
 
     /* ★★L-PLEDGE-01：★网络不可靠时的【文字旁路】★★
        ★★为什么必须有：★本项目走公网隧道·★实测仅 8.2 KB/s·★

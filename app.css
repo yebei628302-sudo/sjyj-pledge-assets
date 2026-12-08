@@ -74,6 +74,8 @@ body{
 .vstat.doing{background:rgba(176,106,0,.1);color:var(--warn)}
 /* ★视频加载提示（★公网隧道慢·★让用户知道在等而不是坏了★★） */
 .vtip{display:block;font-size:12px;color:var(--ink3);margin-top:6px;line-height:1.6;opacity:.85}
+/* ★★L-OSF-07：★视频通道状态提示（★主源慢时自动降级·★让用户知道在切源而不是卡死★★）★★ */
+.vchan{display:block;font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.6;min-height:16px}
 /* ★L-PLEDGE-01：★网络旁路按钮·★弱网下也能标记已学习·★不阻断答题★★ */
 .vbypass{display:inline-block;margin-top:10px;font-size:12px;padding:6px 12px;border:1px solid var(--line,rgba(0,0,0,.12));border-radius:8px;background:#fff;color:var(--ink3);cursor:pointer;line-height:1.5}
 .vbypass:hover{border-color:var(--brand,#1a7f45);color:var(--brand,#1a7f45)}

@@ -1,5 +1,5 @@
 {
- "version": "2026.12-v1+cdn",
+ "version": "2026.12-v2+pages-cdn",
  "title": "违规吃喝问题警示教育暨线上承诺",
  "subtitle": "深化整治违规吃喝 · 以作风建设新成效护航二次创业攻坚",
  "org": "石化机械股份有限公司三机分公司纪检监督部",
@@ -203,18 +203,26 @@
   {
    "id": "v1",
    "title": "违规吃喝不可有，“饭桌违纪”需远离",
-   "file": "https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/video/v1.mp4",
-   "cover": "https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/cover1.jpg",
+   "file": "https://yebei628302-sudo.github.io/sjyj-pledge-assets/video/v1.mp4",
+   "cover": "https://yebei628302-sudo.github.io/sjyj-pledge-assets/cover1.jpg",
    "duration": "2分43秒",
-   "caption": "从“一顿饭”看作风之变：哪些饭不能吃、哪些酒不能喝。"
+   "caption": "从“一顿饭”看作风之变：哪些饭不能吃、哪些酒不能喝。",
+   "fallbacks": [
+    "https://yebei628302-sudo.github.io/sjyj-pledge-assets/video/v1.mp4",
+    "https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/video/v1.mp4"
+   ]
   },
   {
    "id": "v2",
    "title": "一严到底纠治违规吃喝顽疾",
-   "file": "https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/video/v2.mp4",
-   "cover": "https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/cover2.jpg",
+   "file": "https://yebei628302-sudo.github.io/sjyj-pledge-assets/video/v2.mp4",
+   "cover": "https://yebei628302-sudo.github.io/sjyj-pledge-assets/cover2.jpg",
    "duration": "3分58秒",
-   "caption": "隐形变异、由明转暗——“不吃公款吃老板”“一桌餐”等新动向的查处。"
+   "caption": "隐形变异、由明转暗——“不吃公款吃老板”“一桌餐”等新动向的查处。",
+   "fallbacks": [
+    "https://yebei628302-sudo.github.io/sjyj-pledge-assets/video/v2.mp4",
+    "https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/video/v2.mp4"
+   ]
   }
  ],
  "questions": [
