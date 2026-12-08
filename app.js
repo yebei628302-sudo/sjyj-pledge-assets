@@ -437,8 +437,15 @@
   var lastPayload = null;  /* ★L-PLEDGE-04：★跨候选重试时复用的请求体★★ */
 
   function discoverApi() {
-    /* ★优先读同源 api.json（★Pages 部署时它就在根目录★★）★ */
-    var urls = ['api.json', 'https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/api.json'];
+    /* ★★★L-PLEDGE-05（★2026-12-08 实战修正★★）：★★
+     * ★★★  ★api.json 必须优先读【GitHub raw】而不是 Pages 同源★★
+     * ★★★  理由：★Pages 是静态站·★每次改 api.json 都要【重新构建 30~60 秒】★★
+     * ★★★        ★这段窗口里 Pages 上的 api.json 是【旧域名】⇒ 提交必失败★★
+     * ★★★  而 raw.githubusercontent 直接读 main 分支的【最新内容】·★提交后立即生效★★
+     * ★★★  （实测：★Pages 重建约 40 秒·★raw 立即·★差 40 秒就是会不会失败的差别★★）★★
+     * ★★注意：★raw 在国内偶有限速（★实测 131 KB/s 但 api.json 只有几百字节·★影响可忽略★★）★★ */
+    var urls = ['https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/api.json',
+                'api.json'];
     function tryOne(i) {
       if (i >= urls.length) return Promise.resolve(null);
       return fetch(urls[i] + '?t=' + Date.now(), { cache: 'no-store' })
@@ -479,6 +486,34 @@
     return attempt();
   }
 
+  /* ★★★L-PLEDGE-05（★2026-12-08 实战★★）：★提交失败要【重新发现后端】再重试★
+   * ★★为什么必须有：★★
+   *   ★★serveo 免费版隧道【每 730 秒（12分10秒）硬性重连一次】·★每次换随机域名★★
+   *   ★★旧域名在重连后【永久 502】·★不是"暂时不通"★★
+   *   ★★⇒ 页面若一直用【打开时读到的旧 api.json】⇒ 恰好在断线窗口内提交 ⇒ ★必然 Load failed★★
+   *   ★★⇒ 正解：★失败时【重新拉 api.json（no-store）】拿到最新域名再重试★★
+   *   ★★⇒ 再叠加【Pages 重建有 30~60 秒延迟】⇒ 需要持续重试一小段时间★★
+   * ★实测（★2026-12-08 10:52 日志★）：★8 次断线间隔 733~739 秒·★中位 727 秒·★规律如定时器★ */
+  function refreshApi() {
+    /* ★★强制绕过 CDN 缓存拉最新 api.json·★raw 优先（★raw 立即生效·★Pages 要重建 40 秒★★）★★ */
+    var urls = ['https://raw.githubusercontent.com/yebei628302-sudo/sjyj-pledge-assets/main/api.json?fresh=' + Date.now(),
+                'api.json?fresh=' + Date.now()];
+    function tryOne(i) {
+      if (i >= urls.length) return Promise.resolve(null);
+      return fetch(urls[i], { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (d) { return d || tryOne(i + 1); });
+    }
+    return tryOne(0).then(function (d) {
+      if (!d || !d.api) return false;
+      API_BASE = String(d.api).replace(/\/$/, '');
+      API_CANDIDATES = (d.fallbacks || []).map(function (x) { return String(x).replace(/\/$/, ''); });
+      API_CANDIDATES.unshift(API_BASE);
+      return true;
+    });
+  }
+
   function submit() {
     var payload = collect();
     lastPayload = payload;
@@ -486,8 +521,13 @@
     var gid = 'C' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
     payload.clientId = gid;
     /* ★★★带重试的提交：★公网隧道会 502/断流（★serveo 免费版约 12 分钟一次·★
-     * ★★★大文件传输尤其容易断）⇒ ★自动重试 3 次·★每次换 gid 避免重复编号★★ */
+     * ★★★大文件传输尤其容易断）⇒ ★自动重试·★每次换 gid 避免重复编号★★
+     * ★★★L-PLEDGE-05（★2026-12-08★★）：★失败后必须【重新发现后端】·★
+     * ★★★  否则页面会一直用【打开时的旧域名】⇒ 旧域名已 502 ⇒ ★永远失败★★
+     * ★★★  且 Pages 重建要 30~60 秒 ⇒ ★持续重试到 3 分钟★ */
     var attempt = 0;
+    var MAX_TRY = 8;              /* ★8 次·★每次间隔递增·★总计约 2~3 分钟★★ */
+    var startedAt = Date.now();
     function doPost() {
       attempt++;
       return apiUrl('api/submit').then(function (res) {
@@ -498,9 +538,18 @@
         }
         throw new Error((res && res.error) || '提交失败');
       }).catch(function (err) {
-        if (attempt < 3) {
-          btn.textContent = '重试中（' + attempt + '/3）…';
-          return new Promise(function (res) { setTimeout(res, 2500); }).then(doPost);
+        var elapsed = Date.now() - startedAt;
+        /* ★★【关键】★失败后先重新拉 api.json（★绕过 CDN 缓存★）·★再重试★★ */
+        if (attempt < MAX_TRY && elapsed < 180000) {
+          btn.textContent = '重试中（' + attempt + '/' + MAX_TRY + '）…正在获取最新通道';
+          return refreshApi().catch(function () { return false; })
+            .then(function () {
+              /* ★★递增退避：★2s→3s→5s→8s→12s→15s→20s·★给 Pages 重建留时间★★ */
+              var waits = [2000, 3000, 5000, 8000, 12000, 15000, 20000, 25000];
+              var w = waits[Math.min(attempt - 1, waits.length - 1)];
+              return new Promise(function (res) { setTimeout(res, w); });
+            })
+            .then(doPost);
         }
         /* ★★铁律：★【绝不伪装成功】★★
          * ★旧版这里会生成"离线-xxx"假编号并显示 ok:true ⇒ 台账里没有这条·
@@ -597,12 +646,15 @@
         $(s).addEventListener('change', checkForm);
       });
       $('#againBtn').addEventListener('click', function () { location.reload(); });
-      /* ★★失败重试：★不重置已答内容·★直接重新提交★★ */
+      /* ★★失败重试：★不重置已答内容·★直接重新提交★★
+       * ★★L-PLEDGE-05（★2026-12-08★★）：★重试前必须【重新拉 api.json】★★
+       * ★★  理由：★隧道每 12 分钟换域名·★失败后那一刻的旧域名已 502★★
+       * ★★  ⇒ 不刷新就重试 = 拿同一个死域名再打一次 = ★必然还是失败★★ */
       var rbtn = $('#retryBtn');
       if (rbtn) rbtn.addEventListener('click', function () {
         var b = $('#submitBtn');
         if (b) { b.disabled = false; b.textContent = '重新提交'; }
-        submit();
+        refreshApi().catch(function () { return false; }).then(function () { submit(); });
       });
       $$('[data-go]').forEach(function (b) {
         b.addEventListener('click', function () { setStep(+b.dataset.go); });
