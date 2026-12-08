@@ -1,9 +1,9 @@
 {
- "api": "https://0ae9d2b82467039c-122-13-163-201.serveousercontent.com",
+ "api": "https://a4df6c31d6d24f5c-122-13-163-201.serveousercontent.com",
  "fallbacks": [
-  "https://0ae9d2b82467039c-122-13-163-201.serveousercontent.com",
+  "https://a4df6c31d6d24f5c-122-13-163-201.serveousercontent.com",
   "http://127.0.0.1:8081"
  ],
  "pages": "https://yebei628302-sudo.github.io/sjyj-pledge-assets/",
- "updatedAt": "2026-12-08T09:02:05+0800"
+ "updatedAt": "2026-12-08T09:14:20+0800"
 }
