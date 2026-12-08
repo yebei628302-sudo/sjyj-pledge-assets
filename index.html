@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#9e1b1b">
+<title>违规吃喝问题警示教育暨线上承诺</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">石化机械股份有限公司三机分公司</div>
+    <div class="progress"><span id="pbar"></span></div>
+  </header>
+
+  <!-- 0 首页 -->
+  <section class="page" id="p0">
+    <div class="hero">
+      <div class="hero-badge">作风建设 · 警示教育</div>
+      <h1>违规吃喝问题<br>警示教育暨线上承诺</h1>
+      <p class="hero-sub">深化整治违规吃喝<br>以作风建设新成效护航二次创业攻坚</p>
+      <div class="hero-line"></div>
+      <ul class="hero-list">
+        <li><b>学</b>　九条规定 · 20种情形 · 党纪条款</li>
+        <li><b>看</b>　2部警示教育短片</li>
+        <li><b>答</b>　6道情景判断题</li>
+        <li><b>诺</b>　签署廉洁承诺书</li>
+      </ul>
+      <p class="hero-time">全程约 15 分钟 · 请一次完成</p>
+      <button class="btn btn-primary btn-lg" id="startBtn">开始学习与承诺</button>
+      <p class="hero-notice" id="heroNotice"></p>
+    </div>
+  </section>
+
+  <!-- 1 学习 -->
+  <section class="page" id="p1" hidden>
+    <h2 class="sec-title"><span>一</span>学习规定</h2>
+    <p class="sec-desc">请逐项展开阅读。四个专题全部读完后，方可进入下一环节。</p>
+    <div id="lawTabs" class="tabs"></div>
+    <div id="lawBody" class="law-body"></div>
+    <div class="readflag">
+      <label><input type="checkbox" id="lawAck"> 我已阅读并理解上述规定</label>
+    </div>
+    <div class="nav"><button class="btn btn-ghost" data-go="0">上一步</button><button class="btn btn-primary" id="toVideo" disabled>下一步</button></div>
+  </section>
+
+  <!-- 2 视频 -->
+  <section class="page" id="p2" hidden>
+    <h2 class="sec-title"><span>二</span>观看警示教育片</h2>
+    <p class="sec-desc">请完整观看两部短片，观看进度达到 90% 自动记为完成。</p>
+    <div id="videoList"></div>
+    <div class="nav"><button class="btn btn-ghost" data-go="1">上一步</button><button class="btn btn-primary" id="toQuiz" disabled>下一步</button></div>
+  </section>
+
+  <!-- 3 答题 -->
+  <section class="page" id="p3" hidden>
+    <h2 class="sec-title"><span>三</span>情景答题</h2>
+    <p class="sec-desc" id="quizCountDesc">题目加载中…（选择后立即给出判断与依据；答错须重选，直至全部答对）</p>
+    <div class="quiz-head"><span id="qidx">第 1 题</span><span id="qscore"></span></div>
+    <div class="quiz-card" id="quizCard"></div>
+    <div class="nav"><button class="btn btn-ghost" data-go="2">上一步</button><button class="btn btn-primary" id="toPledge" disabled>下一步</button></div>
+  </section>
+
+  <!-- 4 承诺 -->
+  <section class="page" id="p4" hidden>
+    <h2 class="sec-title"><span>四</span>签署承诺</h2>
+    <div class="pledge-doc">
+      <h3 id="pledgeTitle"></h3>
+      <p id="pledgeLead"></p>
+      <ol id="pledgeItems"></ol>
+      <p class="pledge-footer" id="pledgeFooter"></p>
+    </div>
+    <form id="form" autocomplete="off" onsubmit="return false">
+      <div class="field"><label>姓名 <i>*</i></label><input id="fName" maxlength="12" placeholder="请输入真实姓名"></div>
+      <div class="field"><label>所属单位 <i>*</i></label><select id="fUnit"></select></div>
+      <div class="field"><label>部门 / 班组</label><input id="fDept" maxlength="20" placeholder="如：技术中心工艺组"></div>
+      <div class="field"><label>手机号（选填）</label><input id="fTel" maxlength="11" inputmode="numeric" placeholder="用于必要时核实"></div>
+      <div class="field">
+        <label>手写签名 <i>*</i> <a class="mini" id="clearSig">清除重签</a></label>
+        <div class="sig-wrap"><canvas id="sig"></canvas><span class="sig-tip" id="sigTip">请在此处手写签名</span></div>
+      </div>
+      <label class="agree"><input type="checkbox" id="fAgree"> 我确认以上信息真实有效，自愿作出上述承诺，并接受组织和群众监督。</label>
+    </form>
+    <div class="nav"><button class="btn btn-ghost" data-go="3">上一步</button><button class="btn btn-primary btn-lg" id="submitBtn" disabled>提交承诺</button></div>
+  </section>
+
+  <!-- 5 完成 -->
+      <section class="page" id="p5" hidden>
+        <div class="done">
+          <div class="done-icon" id="doneIcon">✓</div>
+          <h2 id="doneTitle">承诺已完成</h2>
+          <p class="done-sub" id="doneSub">感谢您完成本次警示教育与廉洁承诺</p>
+          <div class="cert" id="cert"></div>
+          <p class="done-note" id="doneNote">请截图保存本页作为完成凭证。您的承诺已记入分公司违规吃喝问题承诺台账。</p>
+          <button class="btn btn-primary" id="retryBtn" style="display:none">提交未成功，点击重新提交</button>
+          <button class="btn btn-ghost" id="againBtn">重新填写（供下一位使用）</button>
+        </div>
+      </section>
+
+  <footer class="foot">石化机械股份有限公司三机分公司纪检监督部 · 内部警示教育使用</footer>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

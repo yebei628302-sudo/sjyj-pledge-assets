@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>承诺统计 · 后台</title>
+<style>
+:root{--red:#9e1b1b;--ink:#1f2328;--ink2:#50575f;--ink3:#8a919b;--line:#e6e8eb;--bg:#f5f6f7}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#8e1414,#b52a1f);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.5px}
+header .k{font-size:12px;opacity:.85}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 40px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.card .l{font-size:12.5px;color:var(--ink3)}
+.card .v{font-size:26px;font-weight:700;color:var(--red);line-height:1.35}
+.card .v small{font-size:14px;font-weight:400;color:var(--ink3);margin-left:3px}
+.panel{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,.05);margin-bottom:16px}
+.panel h3{margin:0 0 12px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.panel h3 .r{font-size:12.5px;color:var(--ink3);font-weight:400}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--ink3);font-weight:500;background:#fafbfc;position:sticky;top:0}
+tbody tr:hover{background:#fcfafa}
+.code{font-family:ui-monospace,Menlo,monospace;color:var(--red)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#1a7f45;margin-right:5px}
+.dot.w{background:#d08c00}
+.bar{height:8px;background:#eef0f2;border-radius:4px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#b52a1f,#d4634f)}
+.btn{border:0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;background:var(--red);color:#fff;font-family:inherit}
+.btn.g{background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number]{padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit;width:110px}
+.scroll{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.empty{color:var(--ink3);text-align:center;padding:26px 0;font-size:13px}
+.sig{font-size:12px;color:var(--red);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>违规吃喝警示教育暨线上承诺 · 统计后台</h1>
+  <div class="k" id="hint">数据每隔 10 秒自动刷新</div>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+
+  <div class="panel">
+    <h3>各单位完成情况 <span class="r" id="unitTip"></span></h3>
+    <div id="unitBox"><div class="empty">暂无数据</div></div>
+  </div>
+
+  <div class="panel">
+    <h3>每日完成量 <span class="r"></span></h3>
+    <div id="dayBox"><div class="empty">暂无数据</div></div>
+  </div>
+
+  <div class="panel">
+    <h3>承诺台账
+      <span class="row">
+        <input type="text" id="kw" placeholder="搜索姓名/单位/部门">
+        <button class="btn g" id="exportBtn">导出 Excel(CSV)</button>
+        <button class="btn g" id="cfgBtn">应承诺人数</button>
+      </span>
+    </h3>
+    <div class="scroll"><table id="tbl">
+      <thead><tr><th>编号</th><th>完成时间</th><th>姓名</th><th>单位</th><th>部门/班组</th><th>答题</th><th>视频</th><th>用时</th><th>签名</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</main>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || '';
+const api = p => p + (p.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(KEY);
+let ALL = [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function load() {
+  try {
+    const r = await fetch(api('api/stats')); const j = await r.json();
+    if (!j.ok) return;
+    const s = j.stats;
+    $('#cards').innerHTML = [
+      ['已完成承诺', s.total, '人·次'],
+      ['覆盖人数（去重）', s.people, '人'],
+      ['应承诺人数', s.target || '—', s.target ? '人' : '未设置'],
+      ['覆盖率', s.coverage == null ? '—' : s.coverage, '%'],
+      ['答题一次正确率', s.accuracy == null ? '—' : s.accuracy, '%'],
+      ['平均用时', s.avgSeconds ? Math.round(s.avgSeconds / 60) + '′' + (s.avgSeconds % 60) + '″' : '—', '']
+    ].map(([l, v, u]) => `<div class="card"><div class="l">${l}</div><div class="v">${esc(v)}<small>${u}</small></div></div>`).join('');
+
+    const max = Math.max(1, ...s.units.map(x => x.n));
+    $('#unitBox').innerHTML = s.units.length ? `<table><thead><tr><th>单位</th><th>人次</th><th>人数</th><th style="width:45%">占比</th></tr></thead><tbody>` +
+      s.units.map(u => `<tr><td>${esc(u.unit)}</td><td>${u.n}</td><td>${u.people}</td>
+        <td><div class="row"><div class="bar" style="flex:1"><i style="width:${Math.round(u.n / max * 100)}%"></i></div><span style="font-size:12px;color:#8a919b">${Math.round(u.n / max * 100)}%</span></div></td></tr>`).join('') +
+      '</tbody></table>' : '<div class="empty">暂无数据</div>';
+    $('#unitTip').textContent = '共 ' + s.units.length + ' 个单位已提交';
+
+    const dmax = Math.max(1, ...s.days.map(x => x.n));
+    $('#dayBox').innerHTML = s.days.length ? `<table><thead><tr><th>日期</th><th>人次</th><th style="width:60%">趋势</th></tr></thead><tbody>` +
+      s.days.map(d => `<tr><td>${esc(d.day)}</td><td>${d.n}</td><td><div class="bar"><i style="width:${Math.round(d.n / dmax * 100)}%"></i></div></td></tr>`).join('') +
+      '</tbody></table>' : '<div class="empty">暂无数据</div>';
+
+    const rr = await fetch(api('api/records')); const rj = await rr.json();
+    ALL = rj.records || [];
+    renderTable();
+  } catch (e) { $('#hint').textContent = '数据加载失败：' + e.message; }
+}
+
+function renderTable() {
+  const kw = $('#kw').value.trim().toLowerCase();
+  const list = ALL.filter(r => !kw || (r.name + r.unit + (r.dept || '')).toLowerCase().includes(kw)).slice().reverse();
+  const tb = $('#tbl tbody');
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="9" class="empty">暂无记录</td></tr>'; return; }
+  tb.innerHTML = list.map(r => `<tr>
+    <td class="code">${esc(r.code)}</td>
+    <td>${esc(r.time)}</td>
+    <td>${esc(r.name)}${r.repeat ? ' <span title="该姓名此前已提交过" style="color:#d08c00">重复</span>' : ''}</td>
+    <td>${esc(r.unit)}</td>
+    <td>${esc(r.dept || '—')}</td>
+    <td>${r.firstCorrect}/${r.quizTotal}</td>
+    <td><span class="dot${(r.videoDone || []).every(v => v.done) ? '' : ' w'}"></span>${(r.videoDone || []).filter(v => v.done).length}/${(r.videoDone || []).length}</td>
+    <td>${Math.round((r.seconds || 0) / 60)}分钟</td>
+    <td><a class="sig" href="${api('signs/' + r.code + '.png')}" target="_blank">查看</a></td>
+  </tr>`).join('');
+}
+
+$('#kw').addEventListener('input', renderTable);
+$('#exportBtn').addEventListener('click', () => { location.href = api('api/export.csv'); });
+$('#cfgBtn').addEventListener('click', async () => {
+  const v = prompt('请输入本单位应参加承诺的总人数（用于计算覆盖率，留空或 0 表示不统计）：', '');
+  if (v == null) return;
+  await fetch(api('api/config'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ targetTotal: parseInt(v, 10) || 0 }) });
+  load();
+});
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>
